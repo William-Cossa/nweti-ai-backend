@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id          String     @id @default(cuid())
+  name        String
+  email       String     @unique
+  password    String
+  otp         String?
+  otpExpires  DateTime?
+  photoUri    String?
+  address     String?
+  phone       String?
+  role        UserRole   @default(MOTHER)
+  createdAt   DateTime   @default(now())
+  children    Child[]
+  pregnancies Gestante[]
+}
+
+model Child {
+  id                 String              @id @default(cuid())
+  name               String
+  dateOfBirth        DateTime
+  gender             String
+  photoUri           String?
+  weight             Float?
+  height             Float?
+  medicalNotes       String?
+  createdAt          DateTime            @default(now())
+  userId             String
+  user               User                @relation(fields: [userId], references: [id])
+  growthRecords      GrowthRecord[]
+  prescriptions      Prescription[]
+  recommendations    Recommendation[]
+  reminders          Reminder[]
+  vaccinationRecords VaccinationRecord[]
+}
+
+model Gestante {
+  id                  String                @id @default(cuid())
+  userId              String
+  estimatedDueDate    DateTime
+  gestationalAgeWeeks Int
+  bloodType           String?
+  riskLevel           String?
+  prenatalVisits      Int                   @default(0)
+  complications       String?
+  notes               String?
+  createdAt           DateTime              @default(now())
+  user                User                  @relation(fields: [userId], references: [id])
+  GestanteMeasurement GestanteMeasurement[]
+}
+
+model GestanteMeasurement {
+  id                     String   @id @default(cuid())
+  gestanteId             String
+  date                   DateTime
+  weight                 Float
+  bloodPressureSystolic  Int
+  bloodPressureDiastolic Int
+  heartRate              Int
+  fetalHeartRate         Int?
+  fundalHeight           Float?
+  notes                  String?
+  gestante               Gestante @relation(fields: [gestanteId], references: [id])
+}
+
+model GrowthRecord {
+  id                String   @id @default(cuid())
+  childId           String
+  date              DateTime
+  weight            Float
+  height            Float
+  headCircumference Float?
+  notes             String?
+  child             Child    @relation(fields: [childId], references: [id])
+}
+
+model Vaccine {
+  id                 String              @id @default(cuid())
+  name               String
+  description        String?
+  recommendedAge     Int
+  ageInMonths        Int
+  utility            String?
+  diseases           String[]
+  sideEffects        String[]
+  contraindications  String?
+  dosesRequired      Int
+  vaccinationRecords VaccinationRecord[]
+}
+
+model VaccinationRecord {
+  id               String    @id @default(cuid())
+  childId          String
+  vaccineId        String
+  vaccineName      String
+  dateAdministered DateTime?
+  nextDoseDate     DateTime?
+  status           String
+  notes            String?
+  child            Child     @relation(fields: [childId], references: [id])
+  vaccine          Vaccine   @relation(fields: [vaccineId], references: [id])
+}
+
+model Prescription {
+  id                   String    @id @default(cuid())
+  childId              String
+  medicationName       String
+  dosage               String
+  frequency            String
+  startDate            DateTime
+  endDate              DateTime?
+  notes                String?
+  prescriptionImageUri String?
+  isActive             Boolean   @default(true)
+  child                Child     @relation(fields: [childId], references: [id])
+}
+
+model Recommendation {
+  id          String   @id @default(cuid())
+  childId     String
+  category    String
+  title       String
+  description String
+  priority    String
+  createdAt   DateTime @default(now())
+  isRead      Boolean  @default(false)
+  child       Child    @relation(fields: [childId], references: [id])
+}
+
+model HealthUnit {
+  id        String   @id @default(cuid())
+  name      String
+  type      String
+  address   String
+  phone     String?
+  latitude  Float?
+  longitude Float?
+  services  String[]
+}
+
+model Reminder {
+  id                  String   @id @default(cuid())
+  childId             String
+  title               String
+  description         String?
+  type                String
+  dateTime            DateTime
+  isCompleted         Boolean  @default(false)
+  isRecurring         Boolean  @default(false)
+  recurringPattern    String?
+  notificationEnabled Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  child               Child    @relation(fields: [childId], references: [id])
+}
+
+enum UserRole {
+  MOTHER
+  CAREGIVER
+  GESTANTE
+}
